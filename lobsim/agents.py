@@ -13,6 +13,8 @@ The background agents here make the market feel alive:
 * FundamentalTrader knows (roughly) what the stock is "really" worth and
                     trades when the price looks too cheap or too expensive.
                     This slowly pulls the price towards the true value.
+* ImbalanceTrader   follows order book imbalance: buys when more shares are
+                    waiting to be bought than sold. Off by default (Week 3).
 
 In later weeks you will write your own agents (a trading bot, an attacker
 and a defended bot) by subclassing `Agent`.
@@ -141,4 +143,34 @@ class FundamentalTrader(Agent):
         if ask is not None and estimate > ask + self.threshold:
             market.place_market(self, BUY, self.qty)
         elif bid is not None and estimate < bid - self.threshold:
+            market.place_market(self, SELL, self.qty)
+
+
+class ImbalanceTrader(Agent):
+    """
+    Trusts the order book. Looks at the imbalance at the best prices at the end
+    of the last step, buys if it is strongly positive, sells if strongly negative.
+    These are the traders a spoofer hopes to fool.
+    """
+
+    def __init__(self, name, p_act=0.3, threshold=0.5, qty=2, max_position=30):
+        super().__init__(name)
+        self.p_act = p_act
+        self.threshold = threshold
+        self.qty = qty
+        self.max_position = max_position
+
+    def act(self, market):
+        if market.rng.random() > self.p_act:
+            return
+        rows = market.recent_rows(1)
+        if not rows:
+            return
+        bid_qty, ask_qty = rows[0]["bid_qty_1"], rows[0]["ask_qty_1"]
+        if bid_qty + ask_qty == 0:
+            return
+        imbalance = (bid_qty - ask_qty) / (bid_qty + ask_qty)
+        if imbalance > self.threshold and self.position < self.max_position:
+            market.place_market(self, BUY, self.qty)
+        elif imbalance < -self.threshold and self.position > -self.max_position:
             market.place_market(self, SELL, self.qty)

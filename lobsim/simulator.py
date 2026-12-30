@@ -21,7 +21,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from .agents import Agent, FundamentalTrader, MarketMaker, NoiseTrader
+from .agents import Agent, FundamentalTrader, ImbalanceTrader, MarketMaker, NoiseTrader
 from .orderbook import OrderBook, Trade
 
 TICK = 0.01  # 1 tick = 1 cent. Prices inside the book are whole numbers of ticks.
@@ -133,6 +133,10 @@ class Market:
         """
         return pd.DataFrame(self._snapshots[-n:])
 
+    def recent_rows(self, n: int) -> list[dict]:
+        """Same rows as `recent_snapshots`, but as plain dictionaries (faster for bots)."""
+        return [dict(row) for row in self._snapshots[-n:]]
+
     @property
     def trades(self) -> pd.DataFrame:
         df = pd.DataFrame([t.__dict__ for t in self._trades])
@@ -153,11 +157,16 @@ def _px(ticks):
     return np.nan if ticks is None else ticks * TICK
 
 
-def default_agents(n_noise: int = 20, n_fundamental: int = 8) -> list[Agent]:
-    """A ready-made crowd of background traders."""
+def default_agents(n_noise: int = 20, n_fundamental: int = 8, n_imbalance: int = 0) -> list[Agent]:
+    """
+    A ready-made crowd of background traders.
+
+    `n_imbalance` adds traders that follow order book imbalance (off by default, used from Week 3).
+    """
     agents: list[Agent] = [MarketMaker()]
     agents += [NoiseTrader(f"noise_{i}") for i in range(n_noise)]
     agents += [FundamentalTrader(f"fundamental_{i}") for i in range(n_fundamental)]
+    agents += [ImbalanceTrader(f"imbalance_{i}") for i in range(n_imbalance)]
     return agents
 
 

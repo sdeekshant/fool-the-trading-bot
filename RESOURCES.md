@@ -40,8 +40,10 @@ If something in the notebook is new to you, learn it here:
 
 ## Week 3: The attacker (spoofing)
 
+**Do:** [`notebooks/week3_spoofer.ipynb`](notebooks/week3_spoofer.ipynb)
+
 - **[US Department of Justice: the 2010 Flash Crash spoofing case](https://www.justice.gov/archives/opa/pr/futures-trader-pleads-guilty-illegally-manipulating-futures-market-connection-2010-flash)**: the real story this project starts from.
-- **[Wang & Wellman, *Spoofing the Limit Order Book: An Agent-Based Model* (AAMAS 2017)](https://ifmas.csc.liv.ac.uk/Proceedings/aamas2017/pdfs/p651.pdf)**: almost exactly our setup, a spoofer in a simulated market full of agents.
+- **[Wang & Wellman, *Spoofing the Limit Order Book: An Agent-Based Model* (AAMAS 2017)](https://ifmas.csc.liv.ac.uk/Proceedings/aamas2017/pdfs/p651.pdf)**: very close to our setup, a spoofer in a simulated market full of agents.
 
 ## Week 4: Smarter attacks
 

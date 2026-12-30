@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from lobsim import BUY, SELL, OrderBook, simulate
+from lobsim import BUY, SELL, ImbalanceTrader, Market, OrderBook, default_agents, simulate
 
 
 def test_resting_orders_and_best_prices():
@@ -70,3 +70,28 @@ def test_recent_snapshots_matches_full_history():
     recent = market.recent_snapshots(5)
     assert len(recent) == 5
     assert recent.reset_index(drop=True).equals(full.tail(5).reset_index(drop=True))
+
+
+def test_recent_rows_matches_recent_snapshots():
+    market = simulate(steps=30, seed=3)
+    rows = market.recent_rows(4)
+    assert len(rows) == 4
+    assert [r["time"] for r in rows] == market.recent_snapshots(4)["time"].tolist()
+    rows[0]["mid"] = -1  # changing the copy must not change the market's history
+    assert (market.snapshots["mid"].dropna() > 0).all()
+
+
+def test_imbalance_traders_are_off_by_default():
+    assert not any(isinstance(a, ImbalanceTrader) for a in default_agents())
+    assert sum(isinstance(a, ImbalanceTrader) for a in default_agents(n_imbalance=3)) == 3
+
+
+def test_imbalance_trader_follows_the_book():
+    for side, sign in [(BUY, 1), (SELL, -1)]:
+        trader = ImbalanceTrader("follower", p_act=1.0)
+        market = Market([trader], seed=0)
+        market.book.limit_order(BUY, 9_999, 100 if side == BUY else 10, "someone")
+        market.book.limit_order(SELL, 10_001, 10 if side == BUY else 100, "someone_else")
+        market._by_name["someone"] = market._by_name["someone_else"] = trader.__class__("dummy")
+        market.run(2)  # step 1 records the book, step 2 reacts to it
+        assert trader.position == sign * trader.qty
